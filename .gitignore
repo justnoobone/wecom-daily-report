@@ -1,0 +1,28 @@
+# 本地运行数据与界面截图（含真实头像、姓名、部门、草稿和发送记录）
+*.npz
+*.db*
+*.txt
+!requirements.txt
+!使用说明.txt
+!version_info.txt
+文本设置.json
+*.log
+*.lnk
+
+# 构建产物与缓存
+.build/
+build/
+dist/
+*.spec
+*.exe
+*.ico
+__pycache__/
+*.py[cod]
+
+# 虚拟环境与编辑器
+.venv/
+venv/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
