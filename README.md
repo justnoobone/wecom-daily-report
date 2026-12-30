@@ -8,7 +8,7 @@
 
 最新发布见 [GitHub Releases](https://github.com/justnoobone/wecom-daily-report/releases)。
 
-- `v1.0.0` 提供 Windows 单文件 exe：`WeComReport-v1.0.0.exe`。它由脱敏后的公开源码重新构建，**不包含界面模板或任何联系人数据**；下载后请把自备的 `anchors.npz`、`sections.npz` 放到 exe 同目录再运行。
+- `v1.0.0` 提供 Windows 单文件 exe：`WeComReport-v1.0.0.exe`。可执行文件不附带界面模板和本地收件人快照；下载后请把自备的 `anchors.npz`、`sections.npz` 放到 exe 同目录再运行。
 - Release 页面里的 `Source code (zip)` / `Source code (tar.gz)` 是 GitHub 根据对应 tag 自动生成的源码包。
 - 版本变更见 [CHANGELOG.md](CHANGELOG.md)，发版步骤见 [RELEASING.md](RELEASING.md)。
 
@@ -28,14 +28,14 @@
 - 程序按界面截图模板和代码中的固定偏移识别企业微信，对客户端版本、深色主题、显示缩放和窗口布局敏感。客户端更新或更换主题、缩放后可能需要重新准备模板并调整代码，不保证适配所有版本。
 - 自动发送存在失败或误发风险。程序在状态不确定时会停止，点击发送后不会自动重试；最终请以企业微信聊天记录为准。
 
-## 仓库与 Release 不包含什么
+## 界面模板与本地数据
 
-为避免暴露个人、同事和公司信息，Git 仓库只包含源码、文档和合成测试代码；Release 中的 exe 也由这些公开源码构建，默认不打包模板。以下本地资源**没有上传**，并已写入 `.gitignore`：
+程序依赖从企业微信窗口截取的界面模板，以及与当前账号相关的收件人快照、草稿和预约记录。这些文件因账号和客户端环境而异，只保存在本机，不随仓库或 Release 附件分发；`.gitignore` 已排除：
 
-- `anchors.npz`、`sections.npz`：本人企微窗口的界面截图模板，可能包含本人头像等信息。
-- `personal.npz`、`target.npz`、`contact.npz`：测试群、联系人快照，包含真实头像、姓名、部门、群人数或聊天标题。
-- `日报.txt`、其他自定义 TXT 草稿、`预约记录.db`、`文本设置.json`、`*.log`：草稿、发送记录、本地路径和调试日志。
-- 原始本地构建的 `企微日报.exe`、`.build/`、`__pycache__/`、`*.spec` 和项目图标：原 exe 内嵌了个人截图，不会上传；Release 附件是另行构建的脱敏版本。
+- `anchors.npz`、`sections.npz`：界面模板，准备方法见下一节。
+- `personal.npz`、`target.npz`、`contact.npz`：默认测试群、群聊和联系人快照。
+- `日报.txt`、其他自定义 TXT 草稿、`预约记录.db`、`文本设置.json`、`*.log`：草稿、预约记录和日志。
+- `企微日报.exe`、`.build/`、`__pycache__/`、`*.spec` 等构建产物和缓存。
 
 因此，无论从源码运行还是下载 Release 的 exe，都需要自备界面模板。
 
@@ -109,7 +109,7 @@ $env:WXWORK_EXE = 'C:\Program Files\WXWork\WXWork.exe'
 
 ## 构建单文件 exe
 
-构建不需要先准备模板，脚本会生成不含模板的单文件 exe：
+构建不依赖界面模板；脚本生成的单文件 exe 默认不内嵌模板：
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller==6.22.3
@@ -118,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 - 生成 `企微日报.exe`（文件属性版本 `1.0.0`，无自定义图标）以及被 `.gitignore` 忽略的 `.build/`、`.spec`。
 - 脚本会优先使用项目目录下的 `.venv\Scripts\python.exe`，没有虚拟环境时回退到 PATH 中的 `python`。
-- 运行生成的 exe 时，把 `anchors.npz`、`sections.npz` 放在 exe 同目录。如果要把模板打进 exe 内部，需要自行在 `build.ps1` 里添加 `--add-data`；这种 exe 会含界面截图，不能公开分发。
+- 运行生成的 exe 时，把 `anchors.npz`、`sections.npz` 放在 exe 同目录。如果要把模板打进 exe 内部，需要自行在 `build.ps1` 里添加 `--add-data`；这种 exe 会包含界面截图，仅适合自己使用。
 - 发布新版本前，请同步更新 `version_info.txt`、`CHANGELOG.md` 和 Git tag，详见 [RELEASING.md](RELEASING.md)。
 
 ## 项目结构
@@ -137,13 +137,11 @@ CHANGELOG.md        版本变更记录
 RELEASING.md        手工发版步骤
 ```
 
-## 安全与隐私
+## 数据与使用注意
 
-- 日报正文默认保存在程序目录的 `日报.txt`，预约记录、收件人快照和界面模板也保存在程序目录；若主动选择外部 TXT，草稿会写入所选文件。仓库代码不包含遥测、埋点或向第三方服务器上传草稿/联系人的逻辑。
-- `.gitignore` 默认排除所有 `*.txt`（仅保留 `requirements.txt`、`使用说明.txt` 和 `version_info.txt`）、`*.npz`、`*.db*`、`*.lnk`、日志与构建产物；但它只对未跟踪文件生效，如果手动强制添加过这些文件，需要自行清理 Git 历史。
-- Release 中的 exe 不包含界面模板、联系人快照或草稿；请不要把带本机模板的 exe 作为 Release 附件上传。
+- 日报正文默认保存在程序目录的 `日报.txt`，预约记录、收件人快照和界面模板也保存在程序目录；若主动选择外部 TXT，草稿会写入所选文件。项目代码不包含遥测、埋点或向第三方服务器上传草稿/联系人的逻辑。
 - 发送前不要把“已点击发送”当作绝对成功：请以聊天记录为准。出现「已停止」或「待核实」时，先人工检查聊天记录和草稿，再决定是否重新预约。
-- 公开分享日志、截图或问题复现材料前，请先遮盖姓名、头像、部门、群名、客户/项目名和本机路径。
+- 分享日志、截图或问题复现材料前，建议先遮盖姓名、头像、部门、群名、客户/项目名和本机路径。
 
 ## 已知限制
 
